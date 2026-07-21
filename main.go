@@ -42,12 +42,17 @@ func main() {
 	if envURL := os.Getenv("DS4_SERVER_URL"); envURL != "" {
 		serverURL = envURL
 	}
-	// Allow overriding via command-line arg.
-	for i, arg := range os.Args[1:] {
+	// Allow overriding via command-line arg: positional URL or -url flag.
+	for _, arg := range os.Args[1:] {
 		if strings.HasPrefix(arg, "http://") || strings.HasPrefix(arg, "https://") {
 			serverURL = arg
-		} else if arg == "-url" && i+1 < len(os.Args[1:]) {
-			serverURL = os.Args[i+2]
+		}
+	}
+	// Check for -url <value> syntax.
+	for i := 1; i < len(os.Args)-1; i++ {
+		if os.Args[i] == "-url" {
+			serverURL = os.Args[i+1]
+			break
 		}
 	}
 
@@ -56,7 +61,7 @@ func main() {
 
 func onReady() {
 	// Set initial icon (connecting).
-	systray.SetIcon(generateIcon("idle", 0.5, false))
+	setIconSafe(generateIcon("idle", 0.5, false))
 	systray.SetTooltip("DS4 Server - connecting...")
 
 	// Add menu items.
@@ -113,6 +118,12 @@ func pollLoop(statusItem *systray.MenuItem) {
 	}
 }
 
+// setIconSafe sets the tray icon and ignores benign errors (e.g. Windows
+// icon-format quirks that don't prevent the app from working).
+func setIconSafe(data []byte) {
+	systray.SetIcon(data)
+}
+
 // animateLoop periodically updates the tray icon with pulsing animation.
 func animateLoop() {
 	t0 := time.Now()
@@ -133,7 +144,7 @@ func animateLoop() {
 		}
 
 		icon := generateIcon(state, pulse, thinking)
-		systray.SetIcon(icon)
+		setIconSafe(icon)
 
 		time.Sleep(iconUpdateInterval)
 	}

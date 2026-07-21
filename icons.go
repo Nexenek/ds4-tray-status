@@ -13,8 +13,8 @@ import (
 	"sync"
 )
 
-// Icon size in pixels.
-const iconSize = 64
+// Icon size in pixels.  Windows tray icons expect 32x32.
+const iconSize = 32
 
 // Standard colors for each state.
 var (
@@ -62,9 +62,9 @@ func drawCircle(img *image.RGBA, cx, cy, r int, c color.Color, stroke int) {
 // drawThinkingBubble draws a small rounded rectangle above the circle to
 // indicate thinking mode.
 func drawThinkingBubble(img *image.RGBA, cx, cy int, c color.Color) {
-	bw, bh := 14, 10
+	bw, bh := 10, 8
 	bx := cx - bw/2
-	by := cy - 28
+	by := cy - 18
 	for dy := -bh / 2; dy <= bh/2; dy++ {
 		for dx := -bw / 2; dx <= bw/2; dx++ {
 			// Simple rounded rect approximation.
@@ -90,7 +90,7 @@ func drawThinkingBubble(img *image.RGBA, cx, cy int, c color.Color) {
 		}
 	}
 	// Small triangle connector below bubble.
-	for dy := 1; dy <= 3; dy++ {
+	for dy := 1; dy <= 2; dy++ {
 		for dx := -dy; dx <= dy; dx++ {
 			x := cx + dx
 			y := by + bh/2 + dy
@@ -186,8 +186,7 @@ func generateIcon(state string, pulse float64, thinking bool) []byte {
 
 	// Encode as PNG.
 	var buf bytes.Buffer
-	enc := png.Encoder{CompressionLevel: png.BestSpeed}
-	enc.Encode(&buf, img)
+	png.Encode(&buf, img)
 	b := buf.Bytes()
 
 	iconCacheMu.Lock()
